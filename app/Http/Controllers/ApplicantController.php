@@ -153,11 +153,6 @@ class ApplicantController extends Controller
             $validated['nid_image'] = Helper::compress($request->file('nid_image'), 'nid', 50);
         }
 
-        if ($request->hasFile('py_order_image')) {
-            // $validated['py_order_image'] = $request->file('py_order_image')->store('pay_order', 'public');
-            $validated['py_order_image'] = Helper::compress($request->file('py_order_image'), 'pay_order', 50);
-        }
-
         if ($request->hasFile('citizen_certificate_image')) {
             // $validated['citizen_certificate_image'] = $request->file('citizen_certificate_image')->store('citizen_certificate', 'public');
             $validated['citizen_certificate_image'] = Helper::compress($request->file('citizen_certificate_image'), 'citizen_certificate', 50);
@@ -169,7 +164,7 @@ class ApplicantController extends Controller
         }
 
         $applicant = Applicant::create($validated);
-
+        $settings = ApplicationSetting::latest()->first();
         // Get the application fee from server-side configuration.
         $applicationFee = 200;
 
@@ -178,8 +173,8 @@ class ApplicantController extends Controller
             $paymentUrl = app(JanataPayService::class)->startPayment(
                 applicantId: $applicant->id,
                 paymentType: 'application_fee',
-                amount: $applicationFee,
-                createdBy: null
+                amount: (int) $settings->application_fee,
+                createdBy: null,
             );
 
             // Redirect applicant to JanataPay.
@@ -194,44 +189,14 @@ class ApplicantController extends Controller
                 'error' => $e->getMessage(),
             ]);
             // Remove the application and its uploaded files
-            $this->discardApplicant($applicant);
+            // $this->discardApplicant($applicant);
+            $applicant->discardUnpaid();
 
             return redirect()->back()
                 ->withInput($request->except([
                     'applicant_image', 'citizen_certificate_image', 'category_proof_image', 'nid_image',
                 ]))
                 ->with('error', 'পেমেন্ট শুরু করা যায়নি, তাই আপনার আবেদনটি সংরক্ষণ করা হয়নি। অনুগ্রহ করে আবার আবেদন করুন।');
-        }
-    }
-    private function discardApplicant(Applicant $applicant): void
-    {
-        $fileFields = ['applicant_image', 'signature_image', 'nid_image', 'citizen_certificate_image', 'category_proof_image'];
-
-        try {
-            DB::transaction(function () use ($applicant, $fileFields) {
-                // collect file paths before deleting the row
-                $paths = collect($fileFields)->map(fn ($f) => $applicant->{$f})->filter()->all();
-
-                // payment rows that startPayment() may have created before it failed
-                if ($applicant->paymentInfo) {
-                    $applicant->paymentInfo->applicationFee?->delete();
-                    $applicant->paymentInfo->delete();
-                }
-
-                $applicant->delete();   // use forceDelete() if Applicant uses SoftDeletes
-
-                // delete files only after the DB delete has succeeded
-                DB::afterCommit(function () use ($paths) {
-                    foreach ($paths as $path) {
-                        Storage::disk('public')->delete($path);
-                    }
-                });
-            });
-        } catch (Throwable $e) {
-            Log::error('Failed to discard applicant after payment failure', [
-                'applicant_id' => $applicant->id,
-                'error'        => $e->getMessage(),
-            ]);
         }
     }
     public function search(Request $request)
@@ -251,11 +216,8 @@ class ApplicantController extends Controller
         $settings = ApplicationSetting::latest()->first();
 
         $applicant = Applicant::with([
-                        'paymentInfo',
-                        'paymentInfo.applicationFee',
-                        'paymentInfo.yearlyFee',
-                        'paymentInfo.securityFee',
-                        'paymentInfo.refunds',
+                        'paymentInfos',
+                        'paymentInfos.items',
                         'area',
                         'category',
                     ])
@@ -269,20 +231,15 @@ class ApplicantController extends Controller
             return response()->json(['error' => 'কোনো তথ্য পাওয়া যায়নি']);
         }
         // --- Payment status flags ---
-        $paymentInfo = $applicant->paymentInfo;
-
-        $applicationFeePaid = $paymentInfo?->applicationFee?->status === 'paid';
-        $yearlyFeePaid      = $paymentInfo?->yearlyFee?->status === 'paid';
-        $securityFeePaid    = $paymentInfo?->securityFee?->status === 'paid';
-        $yearlyFeePartial   = $paymentInfo?->yearlyFee?->status === 'partial';
+        $applicationFeePaid = $applicant->hasPaid('application_fee');
+        $yearlyFeePaid      = $applicant->hasPaid('yearly_fee');
+        $paymentInfos       = $applicant->paymentInfos->sortByDesc('id');
 
         $html = view('applicant.search', compact('applicant',
         'settings',
-        'paymentInfo',
+        'paymentInfos',
         'applicationFeePaid',
-        'yearlyFeePaid',
-        'securityFeePaid',
-        'yearlyFeePartial'))->render();
+        'yearlyFeePaid',))->render();
         return response()->json(['html' => $html]);
     }
     
@@ -484,31 +441,23 @@ class ApplicantController extends Controller
             return $this->fail($request, 'বার্ষিক ফি ইতোমধ্যে পরিশোধ করা হয়েছে।');
         }
         // Load the latest application settings.
-        $settings = ApplicationSetting::latest()->first();
+        $settings = ApplicationSetting::latest()->first()->yearlyBreakdown();
 
         if (!$settings) {
             return $this->fail($request, 'পেমেন্ট সেটিংস পাওয়া যায়নি।');
         }
 
-        // Calculate payment amount on the server.
-        $yearlyFee = (float) ($settings->yearly_fee ?? 0);
-        $securityFee = (float) ($settings->security_fee ?? 0);
-        $taxPercent = (float) ($settings->tax_percent ?? 0);
-
-        $subtotal = $yearlyFee + $securityFee;
-        $vatAmount = ($subtotal * $taxPercent) / 100;
-        $totalAmount = round($subtotal + $vatAmount, 2);
-
-        if ($totalAmount <= 0) {
+        if ($settings['total'] <= 0) {
             return $this->fail($request, 'পেমেন্টের পরিমাণ সঠিক নয়।');
         }
 
         try {
             $paymentUrl = app(JanataPayService::class)->startPayment(
                 applicantId: $applicant->id,
-                paymentType: 'yearly_fee',
-                amount: (int) round($totalAmount),
-                createdBy: null
+                paymentType: 'license_fee',
+                amount: (int) round($settings['total']),
+                createdBy: null,
+                items: $settings['items']
             );
 
             return $request->expectsJson()

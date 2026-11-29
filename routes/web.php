@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ApplicantController;
 use App\Http\Controllers\PrintReportController;
 use App\Http\Controllers\ReceiptController;
-use App\Http\Controllers\JanataPayController;
+use App\Http\Controllers\PaymentController;
 
 Route::get('/',        [ApplicantController::class, 'home'])->name('home');
 Route::get('/apply',   [ApplicantController::class, 'create'])->name('applicant.create');
@@ -49,6 +49,15 @@ Route::get('/tokens', function(){
 //     '/payments/success',
 //     [JanataPayController::class, 'callback']
 // )->name('janatapay.callback');
-Route::get('/payment/callback', [JanataPayController::class, 'callback'])->name('janatapay.callback'); 
-Route::get('/payment-result', [JanataPayController::class, 'result'])->name('payment.result');
+// Route::get('/payment/callback', [JanataPayController::class, 'callback'])->name('janatapay.callback'); 
+// Route::get('/payment-result', [JanataPayController::class, 'result'])->name('payment.result');
 
+// Payment Gateway Callback
+Route::get('/payments/success', [PaymentController::class, 'success'])
+    ->name('payments.success');
+
+Route::get('/payments/fail', [PaymentController::class, 'failure'])
+    ->name('payments.fail');
+
+Route::get('/payments/cancel', [PaymentController::class, 'cancel'])
+    ->name('payments.cancel');

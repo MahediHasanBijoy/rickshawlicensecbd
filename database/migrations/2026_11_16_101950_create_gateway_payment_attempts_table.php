@@ -20,8 +20,8 @@ return new class extends Migration
 
             $table->enum('payment_type', [
                 'application_fee',
-                'yearly_fee',
-                'security_fee',
+                'license_fee',
+                'fee_refund',
             ]);
 
             $table->unsignedBigInteger('amount');
@@ -35,10 +35,12 @@ return new class extends Migration
             $table->longText('access_token_encrypted')->nullable();
 
             $table->enum('status', [
+                'initiated',
                 'pending',
                 'success',
                 'failed',
                 'cancelled',
+                'refunded'
             ])->default('pending');
 
             $table->string('gateway_status_code')->nullable();
@@ -50,9 +52,12 @@ return new class extends Migration
                 ->nullable()
                 ->constrained('payment_infos')
                 ->nullOnDelete();
-
+            $table->json('items')->nullable();
             $table->timestamp('verified_at')->nullable();
-
+            $table->enum('reconciliation_status', ['pending', 'completed', 'failed'])->nullable();
+            $table->unsignedInteger('reconciliation_attempts')->default(0);
+            $table->text('reconciliation_error')->nullable();
+            $table->timestamp('reconciled_at')->nullable();
             $table->timestamps();
 
             $table->index(['applicant_id', 'payment_type']);
