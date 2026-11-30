@@ -274,7 +274,7 @@
                                         <button type="submit" class="btn btn-gold btn-lg-cta w-100"
                                             id="applySubmitBtn"><svg class="ic">
                                                 <use href="#i-lock" />
-                                            </svg><span>Submit &amp; Pay via Payment Gateway</span></button>
+                                            </svg><span>জমা দিন ও অনলাইনে পেমেন্ট করুন</span></button>
                                     </div>
                                 </div>
                             </div>

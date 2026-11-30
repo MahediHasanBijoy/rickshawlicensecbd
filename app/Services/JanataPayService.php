@@ -41,9 +41,8 @@ class JanataPayService
             throw new RuntimeException('Payment amount must be greater than zero.');
         }
 
-        if (!DB::table('applicants')->where('id', $applicantId)->exists()) {
-            throw new RuntimeException('Applicant does not exist.');
-        }
+        $app = DB::table('applicants')->where('id', $applicantId)->first(['applicant_name','nid_no','phone']);
+        if (!$app) throw new RuntimeException('Applicant does not exist.');
 
         // Generate a unique reference for this payment attempt.
         $referenceId = 'REF-' . strtoupper(Str::random(20));
@@ -69,6 +68,10 @@ class JanataPayService
             'status' => 'pending',
             'created_at' => now(),
             'updated_at' => now(),
+            'applicant_snapshot' => json_encode(
+                ['name' => $app->applicant_name, 'nid' => $app->nid_no, 'phone' => $app->phone],
+                JSON_UNESCAPED_UNICODE
+            ),
         ]);
 
         // Reuse existing gateway credentials until they expire.
@@ -453,46 +456,58 @@ class JanataPayService
             $payload,
             $aesKey
         );
-
+        
         $data = $response['data'] ?? [];
 
         $gatewayStatusCode = (string) ($data['transactionStatusCode'] ?? '');
         $gatewayAmount = $data['amount'] ?? null;
         $ftNumber = $data['ftNumber'] ?? null;
+        
+        $successCode  = (string) config('janatapay.status_codes.success');
+        $failedCode   = (string) config('janatapay.status_codes.failed');
+        $canceledCode = (string) config('janatapay.status_codes.canceled');
 
-        $isSuccessful = in_array(
-            $gatewayStatusCode,
-            config('janatapay.status_codes.success', [1003]),
-            true
-        );
-
-        // Check both status code and amount.
+        $isSuccessful  = $gatewayStatusCode === $successCode;
         $amountMatches = $gatewayAmount !== null
-        && round((float) $gatewayAmount, 2)
-            === round((float) $attempt->amount, 2);
+            && round((float) $gatewayAmount, 2) === round((float) $attempt->amount, 2);
 
-        if (!$isSuccessful || !$amountMatches) {
-            $status = in_array($gatewayStatusCode, ['005', '1005'], true)
-                ? 'cancelled'
-                : 'failed';
+        // Money taken but the amount is different: never call it failed. Keep it for a person to check.
+        if ($isSuccessful && !$amountMatches) {
+            Log::critical('JanataPay amount mismatch on a successful payment', [
+                'reference_id' => $attempt->reference_id, 'ft_number' => $ftNumber,
+                'expected' => $attempt->amount, 'gateway_amount' => $gatewayAmount,
+            ]);
+            DB::table('gateway_payment_attempts')->where('id', $attempt->id)->update([
+                'gateway_status_code'  => $gatewayStatusCode,
+                'ft_number'            => $ftNumber,
+                'gateway_response'     => json_encode($response),
+                'reconciliation_error' => "AMOUNT MISMATCH: expected {$attempt->amount}, gateway {$gatewayAmount}",
+                'updated_at'           => now(),
+            ]);
+            return ['status' => 'pending', 'applicant_id' => $attempt->applicant_id, 'payment_type' => $attempt->payment_type];
+        }
 
-            DB::table('gateway_payment_attempts')
-                ->where('id', $attempt->id)
-                ->update([
-                    'status' => $status,
-                    'gateway_status_code' => $gatewayStatusCode,
-                    'ft_number' => $ftNumber,
-                    'gateway_response' => json_encode($response),
-                    'verified_at' => now(),
-                    'updated_at' => now(),
-                ]);
+        if (!$isSuccessful) {
+            // Only an explicit, non-empty failed/canceled code is final.
+            $final = array_filter([$failedCode, $canceledCode], fn ($c) => $c !== '');
+
+            // initiated / sent to gateway / empty / unknown code: not final, touch nothing
+            if ($gatewayStatusCode === '' || !in_array($gatewayStatusCode, $final, true)) {
+                DB::table('gateway_payment_attempts')->where('id', $attempt->id)
+                    ->update(['gateway_status_code' => $gatewayStatusCode, 'updated_at' => now()]);
+                return ['status' => 'pending', 'applicant_id' => $attempt->applicant_id, 'payment_type' => $attempt->payment_type];
+            }
+
+            $status = $gatewayStatusCode === $canceledCode ? 'cancelled' : 'failed';
+
+            DB::table('gateway_payment_attempts')->where('id', $attempt->id)->update([
+                'status' => $status, 'gateway_status_code' => $gatewayStatusCode, 'ft_number' => $ftNumber,
+                'gateway_response' => json_encode($response), 'verified_at' => now(), 'updated_at' => now(),
+            ]);
 
             return [
-                'status' => $status,
-                'gateway_status_code' => $gatewayStatusCode,
-                'amount_matches' => $amountMatches,
-                'applicant_id' => $attempt->applicant_id,
-                'payment_type'    => $attempt->payment_type,
+                'status' => $status, 'gateway_status_code' => $gatewayStatusCode, 'amount_matches' => $amountMatches,
+                'applicant_id' => $attempt->applicant_id, 'payment_type' => $attempt->payment_type,
             ];
         }
 

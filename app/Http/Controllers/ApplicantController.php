@@ -189,6 +189,9 @@ class ApplicantController extends Controller
                 'error' => $e->getMessage(),
             ]);
             // Remove the application and its uploaded files
+            DB::table('gateway_payment_attempts')
+                ->where('applicant_id', $applicant->id)->where('status', 'pending')
+                ->update(['status' => 'failed', 'updated_at' => now()]);
             // $this->discardApplicant($applicant);
             $applicant->discardUnpaid();
 
@@ -437,11 +440,11 @@ class ApplicantController extends Controller
         }
 
         // NEW: block a second payment
-        if ($applicant->paymentInfo?->yearlyFee?->status === 'paid') {
+        if ($applicant->hasPaid('yearly_fee')) {
             return $this->fail($request, 'বার্ষিক ফি ইতোমধ্যে পরিশোধ করা হয়েছে।');
         }
         // Load the latest application settings.
-        $settings = ApplicationSetting::latest()->first()->yearlyBreakdown();
+        $settings = ApplicationSetting::latest()->first()->licenseFeeBreakdown();
 
         if (!$settings) {
             return $this->fail($request, 'পেমেন্ট সেটিংস পাওয়া যায়নি।');
@@ -468,7 +471,7 @@ class ApplicantController extends Controller
 
             Log::error('JanataPay yearly fee payment initiation failed', [
                 'applicant_id' => $applicant->id,
-                'amount' => $totalAmount,
+                'amount' => (int) round($settings['total']),
                 'error' => $e->getMessage(),
             ]);
 

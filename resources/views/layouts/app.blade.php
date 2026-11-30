@@ -38,9 +38,15 @@
         * {
             -webkit-tap-highlight-color: transparent;
         }
-
+        @font-face {
+            font-family: 'Kalpurush';
+            src: url('{{ asset("fonts/kalpurush.ttf") }}') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+            font-display: swap;
+        }
         body {
-            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            font-family: 'Kalpurush', sans-serif;
             background: var(--bg);
             color: var(--text);
             line-height: 1.6;
@@ -48,7 +54,7 @@
 
         .en,
         .en * {
-            font-family: 'Inter', 'Hind Siliguri', sans-serif;
+            font-family: 'Kalpurush', sans-serif;
         }
 
         /* ---------- Inline SVG icons (no CDN needed) ---------- */
@@ -1189,7 +1195,7 @@
                         </li>
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('applicant.status') ? 'active' : '' }}" href="{{ route('applicant.status') }}">
-                                <svg class="ic"><use href="#i-search" /></svg>আবেদনের অবস্থা ও ফি প্রদান</a>
+                                <svg class="ic"><use href="#i-search" /></svg>আবেদনের অবস্থা</a>
                         </li>
                     </ul>
                 </nav>

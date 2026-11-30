@@ -160,7 +160,7 @@
             </div>
         </div>
     </section>
-@else
+@elseif($applicant->status != 'approved')
     <!-- LOCKED / DISABLED STATE (use when status is Pending) -->
     <section class="app-card mb-4 fee-locked" id="yearlyFeeBox">
         <div class="card-head">
@@ -182,54 +182,48 @@
             <p class="text-muted mb-3">আপনার আবেদন অনুমোদিত হওয়ার পর এই অপশনটি চালু হবে।</p>
             <button type="button" class="btn btn-gold btn-lg-cta" disabled aria-disabled="true"><svg class="ic">
                     <use href="#i-lock" />
-                </svg>Pay Yearly License Fee Now</button>
+                </svg>এখনই বার্ষিক লাইসেন্স ফি পরিশোধ করুন</button>
         </div>
     </section>
 @endif
-@if ($paymentInfos)
+@php
+    // $applicationFeePaid and $yearlyFeePaid come from search(); the receipt page holds all details
+    $hasRefund = $paymentInfos->where('type', 'refund')->isNotEmpty();
+@endphp
+
+@if ($applicationFeePaid || $yearlyFeePaid)
     <section class="app-card mb-4">
         <div class="card-head">
-            <div class="icon-chip"><svg class="ic">
-                    <use href="#i-history" />
-                </svg></div>
+            <div class="icon-chip"><svg class="ic"><use href="#i-history" /></svg></div>
             <div>
-                <h3>পেমেন্ট ইতিহাস</h3><span class="en-sub">Payment History</span>
+                <h3>পেমেন্টের অবস্থা</h3><span class="en-sub">Payment Status</span>
+            </div>
+            <div class="ms-auto">
+                <a href="{{ route('applicant.receipt', ['app_id' => $applicant->id]) }}"
+                   target="_blank" class="btn btn-green btn-sm">
+                    <svg class="ic"><use href="#i-download" /></svg>রশিদ প্রিন্ট করুন
+                </a>
             </div>
         </div>
         <div class="card-pad">
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead>
-                        <tr>
-                            <th>Transaction ID</th>
-                            <th>পেমেন্টের ধরন</th>
-                            <th>তারিখ</th>
-                            <th class="text-end">পরিমাণ (BDT)</th>
-                            <th>অবস্থা</th>
-                            <th class="text-center">রশিদ</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach ($paymentInfos as $info)
-                            <tr>
-                                <td class="en">{{ $info->transaction_id ?? '-' }}</td>
-                                <td>{{ $info->items->map(fn($i) => $feeLabels[$i->fee_type] ?? $i->fee_type)->implode(', ') }}
-                                </td>
-                                <td>{{ $info->payment_date?->format('d-m-Y') }}</td>
-                                <td class="en">{{ number_format($info->total_amount, 2) }}</td>
-                                <td><span class="status-paid"><svg class="ic">
-                                            <use href="#i-check-circle" />
-                                        </svg>{{ $info->status }}</span></td>
-                                <td class="text-center"><button class="btn btn-sm btn-outline-green"
-                                        data-receipt="TXN-20260412-88421"><svg class="ic">
-                                            <use href="#i-download" />
-                                        </svg>রশিদ</button>
-                                </td>
-                            </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+            @if ($applicationFeePaid)
+                <div class="fee-row">
+                    <span>আবেদন ফি</span>
+                    <span class="status-paid"><svg class="ic"><use href="#i-check-circle" /></svg>পরিশোধিত</span>
+                </div>
+            @endif
+            @if ($yearlyFeePaid)
+                <div class="fee-row">
+                    <span>লাইসেন্স ফি <span class="text-muted small">(বার্ষিক ফি, নিরাপত্তা ফি ও ভ্যাট)</span></span>
+                    <span class="status-paid"><svg class="ic"><use href="#i-check-circle" /></svg>পরিশোধিত</span>
+                </div>
+            @endif
+
+            @if ($hasRefund)
+                <p class="text-muted small mt-3 mb-0">
+                    <svg class="ic me-1"><use href="#i-info" /></svg>ফেরতের তথ্য রশিদে দেখুন।
+                </p>
+            @endif
         </div>
     </section>
 @endif

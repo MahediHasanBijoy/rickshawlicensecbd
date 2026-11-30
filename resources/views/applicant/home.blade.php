@@ -8,8 +8,13 @@
                         <div class="col-lg-7">
                             <span class="hero-chip"><svg class="ic">
                                     <use href="#i-badge" />
-                                </svg>Rickshaw License Management System</span>
-                            <h1>রিক্সা লাইসেন্সের জন্য<br>অনলাইনে আবেদন করুন</h1>
+                                </svg>রিকশা লাইসেন্স ব্যবস্থাপনা সিস্টেম</span>
+                            <!-- <h1>রিক্সা লাইসেন্সের জন্য<br>অনলাইনে আবেদন করুন</h1> -->
+                             <h1 class="d-flex align-items-center gap-3">
+                                <img src="{{ asset('images/logo.png') }}" alt="ঢাকা ক্যান্টনমেন্ট বোর্ড"
+                                    style="height: 2.5em; width: auto; flex-shrink: 0;">
+                                <span>রিক্সা লাইসেন্সের জন্য<br>অনলাইনে আবেদন করুন</span>
+                            </h1>
                             <p class="lead">ঢাকা ক্যান্টনমেন্ট এলাকায় রিক্সা লাইসেন্সের আবেদন, অবস্থা যাচাই এবং ফি
                                 প্রদান এখন এক জায়গায়।</p>
                         </div>

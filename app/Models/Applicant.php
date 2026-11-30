@@ -162,6 +162,11 @@ class Applicant extends Model
         $id    = $this->id;
 
         try {
+            Log::warning('Unpaid applicant discarded', [
+                'applicant_id' => $this->id, 'nid' => $this->nid_no, 'phone' => $this->phone,
+                'attempts' => DB::table('gateway_payment_attempts')->where('applicant_id', $this->id)
+                                ->pluck('reference_id'),
+            ]);
             // payment_infos / payment_items go with it if their foreign keys use cascadeOnDelete
             DB::transaction(fn () => $this->delete());   // use forceDelete() if Applicant uses SoftDeletes
         } catch (Throwable $e) {
