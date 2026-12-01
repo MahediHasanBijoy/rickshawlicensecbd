@@ -27,9 +27,9 @@ class ListApplicants extends ListRecords implements HasForms
     }
 
 
-    public function getTableQuery(): Builder|Relation
-    {
-        $settings = \App\Models\ApplicationSetting::latest()->first();
-        return Applicant::query()->where('applicant_year', $settings->license_year - 1);
-    }
+    // public function getTableQuery(): Builder|Relation
+    // {
+    //     $settings = \App\Models\ApplicationSetting::latest()->first();
+    //     return Applicant::query()->where('applicant_year', $settings->license_year - 1);
+    // }
 }
