@@ -372,149 +372,75 @@
 
         
 @php
-    $i=1;
+    $i = 1;
 @endphp
-        <!-- Section 2: Pay Order Information -->
-    @if ($applicant->payment->yearly_fee!=0)
-        
-   
-        <div class="section-title">০{{ bn_number($i) }} . পে অর্ডারের বিবরণ (Pay Order Information)</div>
+
+        <!-- Fee sections, built from payment_items of successful payment_infos -->
         @php
-        $i+=1;
-    @endphp
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th style="width: 25%;">ব্যাংকের নাম</th>
-                    <th style="width: 25%;">পে অর্ডার নং</th>
-                    <th style="width: 25%;">তারিখ</th>
-                    <th style="width: 25%;">পরিমান</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td class="text-center">
-                         {{ $applicant->bank_name ?? '' }} 
-                        
-                    </td>
-                    <td class="text-center">
-                         {{ $applicant->pay_order_no ?? '' }}
-                    </td>
-                    <td class="text-center">{{ $applicant->order_date ? bn_number(\Carbon\Carbon::parse($applicant->order_date)->format('d/m/Y')) : '' }}</td>
-                    <td class="text-center">
-                         {{ bn_number($applicant->amount) ?? '' }}/= 
-                    </td>
-                </tr>
-            </tbody>
-        </table>
- @endif
-        <div class="section-title">০{{ bn_number($i) }}. আবেদন ফি প্রদানের বিবরণ (Application Fee Information)</div>
-        @php
-            $i+=1;
+            $feeSections = [
+                'application_fee' => 'আবেদন ফি প্রদানের বিবরণ (Application Fee Information)',
+                'yearly_fee'      => 'বার্ষিক ফি প্রদানের বিবরণ (Yearly Fee Information)',
+                'security_fee'    => 'সিকিউরিটি ফি প্রদানের বিবরণ (Security Fee Information)',
+                'tax'             => 'ভ্যাট/কর প্রদানের বিবরণ (VAT/Tax Information)',
+            ];
         @endphp
+
+        @foreach ($feeSections as $type => $title)
+            @if ($byType->has($type))
+            <div class="section-title">{{ bn_number('0' . $i) }}. {{ $title }}</div>
+            @php $i++; @endphp
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 25%;">ব্যাংকের নাম</th>
+                        <th style="width: 25%;">রশিদ নং</th>
+                        <th style="width: 25%;">তারিখ</th>
+                        <th style="width: 25%;">পরিমান</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($byType[$type] as $line)
+                    <tr>
+                        <td class="text-center">{{ $line['bank'] }}</td>
+                        <td class="text-center">{{ $line['invoice_no'] }}</td>
+                        <td class="text-center">{{ $line['date'] ? bn_number($line['date']) : '' }}</td>
+                        <td class="text-center">{{ bn_number($line['amount']) }} /=</td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+            @endif
+        @endforeach
+
+        <!-- Refund Information -->
+        @php
+            $refundLabels = ['security_refund' => 'সিকিউরিটি ফি ফেরত', 'yearly_fee_refund' => 'বার্ষিক ফি ফেরত'];
+            $refundLines  = $byType->get('security_refund', collect())->merge($byType->get('yearly_fee_refund', collect()));
+        @endphp
+        @if ($refundLines->isNotEmpty())
+        <div class="section-title">{{ bn_number('0' . $i) }}. জামানত ফেরতের বিবরণ (Refund Information)</div>
+        @php $i++; @endphp
         <table class="data-table">
             <thead>
                 <tr>
-                    <th style="width: 25%;">ব্যাংকের নাম</th>
+                    <th style="width: 25%;">বিষয়</th>
                     <th style="width: 25%;">রশিদ নং</th>
                     <th style="width: 25%;">তারিখ</th>
                     <th style="width: 25%;">পরিমান</th>
                 </tr>
             </thead>
             <tbody>
+                @foreach ($refundLines as $line)
                 <tr>
-                    <td class="text-center">
-                          অফিস
-                        
-                    </td>
-                    <td class="text-center">
-                         {{ $applicant->payment->invoice_no ?? '' }}
-                    </td>
-                    <td class="text-center">{{ $applicant->order_date ? bn_number(\Carbon\Carbon::parse($applicant->payment->fee_date )->format('d/m/Y')) : '' }}</td>
-                    <td class="text-center">
-                         {{ bn_number($applicant->payment->fee ?? '') }} /=
-                    </td>
+                    <td class="text-center">{{ $refundLabels[$line['fee_type']] ?? $line['fee_type'] }}</td>
+                    <td class="text-center">{{ $line['invoice_no'] }}</td>
+                    <td class="text-center">{{ $line['date'] ? bn_number($line['date']) : '' }}</td>
+                    <td class="text-center">{{ bn_number($line['amount']) }} /=</td>
                 </tr>
-            </tbody>
-        </table>
-        @if ($applicant->payment->security_fee > 0)
-        <div class="section-title">{{ bn_number($i) }}. সিকিউরিটি ফি প্রদানের বিবরণ (Security Fee Information)</div>
-        @php
-            $i+=1;
-        @endphp
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th style="width: 25%;">ব্যাংকের নাম</th>
-                    <th style="width: 25%;">রশিদ নং</th>
-                    <th style="width: 25%;">তারিখ</th>
-                    <th style="width: 25%;">পরিমান</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td class="text-center">
-                          অফিস
-                        
-                    </td>
-                    <td class="text-center">
-                         {{ $applicant->payment->invoice_no ?? '' }}
-                    </td>
-                    <td class="text-center">{{ $applicant->payment->security_fee_date ? bn_number(\Carbon\Carbon::parse($applicant->payment->security_fee_date )->format('d/m/Y')) : '' }}</td>
-                    <td class="text-center">
-                         {{ bn_number($applicant->payment->security_fee ?? '') }} /=
-                    </td>
-                </tr>
+                @endforeach
             </tbody>
         </table>
         @endif
-        @if($applicant->payment->is_yearly_fee_refund || $applicant->payment->is_security_refund)
-        <div class="section-title">০{{ bn_number($i) }}. জামানত ফেরতের  বিবরণ (Refund Information)</div>
-            @php
-            $i+=1;
-        @endphp
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th style="width: 25%;">বিষয়</th>
-                    <th style="width: 25%;">রশিদ নং</th>
-                    <th style="width: 25%;">তারিখ</th>
-                    <th style="width: 25%;">পরিমান</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if ($applicant->payment->is_security_refund)
-                <tr>
-                    <td class="text-center">
-                        সিকিউরিটি ফি ফেরত  
-                    </td>
-                    <td class="text-center">
-                         {{ $applicant->payment->invoice_no ?? '' }}
-                    </td>
-                    <td class="text-center">{{ $applicant->payment->security_fee_refund_date ? bn_number(\Carbon\Carbon::parse($applicant->payment->security_fee_refund_date )->format('d/m/Y')) : '' }}</td>
-                    <td class="text-center">
-                         {{ bn_number($applicant->payment->security_fee_refund ?? '') }} /=
-                    </td>
-                </tr>
-                @elseif ( $applicant->payment->is_yearly_fee_refund)
-                <tr>
-                    <td class="text-center">
-                        বার্ষিক ফি ফেরত  
-                    </td>
-                    <td class="text-center">
-                         {{ $applicant->payment->invoice_no ?? '' }}
-                    </td>
-                    <td class="text-center">{{ $applicant->payment->yearly_fee_refund_date ? bn_number(\Carbon\Carbon::parse($applicant->payment->yearly_fee_refund_date )->format('d/m/Y')) : '' }}</td>
-                    <td class="text-center">
-                         {{ bn_number($applicant->payment->yearly_fee_refund ?? '') }} /=
-                    </td>
-                </tr>
-                @endif
-                
-            </tbody>
-        </table>
-
-@endif
         {{-- <div class="info-row">
             <span class="info-label">পরিশোধের তারিখ:</span>
             <span class="info-value">

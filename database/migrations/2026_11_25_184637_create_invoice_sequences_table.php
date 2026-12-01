@@ -11,8 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('payment_infos', function (Blueprint $table) {
-            $table->decimal('tax', 10, 2)->nullable();;
+        Schema::create('invoice_sequences', function (Blueprint $table) {
+            $table->unsignedSmallInteger('year')->primary();
+            $table->unsignedInteger('last_number')->default(0);
         });
     }
 
@@ -21,8 +22,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('payment_infos', function (Blueprint $table) {
-            $table->dropColumn('tax');
-        });
+        Schema::dropIfExists('invoice_sequences');
     }
 };

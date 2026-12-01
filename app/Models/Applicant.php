@@ -5,8 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Console\Application;
+use Throwable;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class Applicant extends Model
 {
@@ -122,8 +126,62 @@ class Applicant extends Model
     {
         return $this->belongsTo(User::class, 'approved_by');
     }
+    // this method will be removed.
     public function payment(): HasOne
     {
         return $this->hasOne(Payment::class);
+    }
+    public function paymentInfos(): HasMany
+    {
+        return $this->hasMany(PaymentInfo::class);
+    }
+
+    // Has this applicant a successful payment containing this fee type?
+    public function hasPaid(string $feeType): bool
+    {
+        return PaymentItem::where('fee_type', $feeType)
+            ->whereHas('paymentInfo', fn ($q) => $q->where('applicant_id', $this->id)->paid())
+            ->exists();
+    }
+    public function discardUnpaid(): bool
+    {
+        // The gateway confirmed money for this applicant: never delete, even if reconcile is still pending
+        if (DB::table('gateway_payment_attempts')
+                ->where('applicant_id', $this->id)->where('status', 'success')->exists()) {
+            return false;
+        }
+        if ($this->hasPaid('application_fee')) {
+            return false;
+        }
+
+        $fileFields = ['applicant_image', 'signature_image', 'nid_image',
+                    'citizen_certificate_image', 'category_proof_image'];
+
+        // collect file paths before deleting the row
+        $paths = collect($fileFields)->map(fn ($f) => $this->{$f})->filter()->all();
+        $id    = $this->id;
+
+        try {
+            Log::warning('Unpaid applicant discarded', [
+                'applicant_id' => $this->id, 'nid' => $this->nid_no, 'phone' => $this->phone,
+                'attempts' => DB::table('gateway_payment_attempts')->where('applicant_id', $this->id)
+                                ->pluck('reference_id'),
+            ]);
+            // payment_infos / payment_items go with it if their foreign keys use cascadeOnDelete
+            DB::transaction(fn () => $this->delete());   // use forceDelete() if Applicant uses SoftDeletes
+        } catch (Throwable $e) {
+            Log::error('Failed to discard applicant after payment failure', [
+                'applicant_id' => $id,
+                'error'        => $e->getMessage(),
+            ]);
+            return false;
+        }
+
+        // delete files only after the database delete has succeeded
+        foreach ($paths as $path) {
+            Storage::disk('public')->delete($path);
+        }
+
+        return true;
     }
 }
