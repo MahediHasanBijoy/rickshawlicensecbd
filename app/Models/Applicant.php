@@ -71,7 +71,10 @@ class Applicant extends Model
                 $digits = strlen($area->end_number);
 
                 // ===== LICENSE NUMBER GENERATION =====
-                $last = self::where('area_id', $area->id)
+                $last = self::where([
+                        'area_id' => $area->id,
+                        'applicant_year' => $application->applicant_year,
+                    ])
                     ->whereNotNull('license_number')
                     ->max(DB::raw("CAST(license_number AS UNSIGNED)"));
 

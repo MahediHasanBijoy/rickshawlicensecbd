@@ -480,8 +480,8 @@ class ApplicantController extends Controller
     public function payYearlyFee(Request $request,Applicant $applicant)
     {
         // NEW: only approved applications can pay (adjust to your rule)
-        if ($applicant->status !== 'approved') {
-            return $this->fail($request, 'আপনার আবেদনটি এখনো অনুমোদিত হয়নি।');
+        if ($applicant->status !== 'selected') {
+            return $this->fail($request, 'আপনার আবেদনটি এখনো নির্বাচিত হয় নি ।');
         }
 
         // NEW: block a second payment

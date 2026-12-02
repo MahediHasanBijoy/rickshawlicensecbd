@@ -375,7 +375,7 @@
         .step-card p {
             margin: 0;
             color: var(--muted);
-            font-size: .96rem;
+            font-size: 1rem;
         }
 
         /* ---------- Fee tiles ---------- */
@@ -415,6 +415,7 @@
             display: flex;
             align-items: center;
             gap: .6rem;
+            margin-top: 20px;
         }
 
         .sec-title::after {
@@ -472,7 +473,7 @@
 
         .rule-card p {
             margin: 0;
-            font-size: .98rem;
+            font-size: 1rem;
         }
 
         .rule-card strong {
@@ -616,7 +617,7 @@
             border: 1.5px solid var(--border);
             padding: .65rem .9rem;
             background-color: #FCFCFD;
-            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            /* font-family: 'Hind Siliguri', 'Inter', sans-serif; */
         }
 
         .form-control:focus,

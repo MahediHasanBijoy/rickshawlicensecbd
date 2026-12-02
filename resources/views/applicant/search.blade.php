@@ -100,7 +100,7 @@
         </div>
     </div>
 </section>
-@if ($applicant->status === 'confirmed' && !$yearlyFeePaid)
+@if ($applicant->status === 'selected' && !$yearlyFeePaid)
     <!-- Yearly fee box: enabled when confirmed -->
     <section class="app-card mb-4" id="yearlyFeeBox">
         <div class="card-head">

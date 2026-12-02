@@ -6,6 +6,7 @@ use App\Filament\Resources\Applicants\ApplicantResource;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
+use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
 
 class EditApplicant extends EditRecord
@@ -29,8 +30,30 @@ class EditApplicant extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            ViewAction::make(),
-            DeleteAction::make(),
+            // ViewAction::make(),
+            // DeleteAction::make(),
+            Action::make('confirm')
+            ->label('আবেদন নিশ্চিত করুন')
+            ->icon('heroicon-o-check-circle')
+            ->color('success')
+            ->requiresConfirmation()
+            ->modalHeading('আবেদন নিশ্চিতকরণ')
+            ->modalDescription('আপনি কি এই আবেদনটি নিশ্চিত করতে চান? নিশ্চিত করার পর আবেদনের Status confirmed হবে।')
+            ->modalSubmitActionLabel('হ্যাঁ, নিশ্চিত করুন')
+            ->visible(fn () => $this->record->status === 'pending')
+            ->action(function () {
+
+                $this->record->update([
+                    'status' => 'confirmed',
+                ]);
+
+                $this->record->refresh();
+
+                Notification::make()
+                    ->title('আবেদন সফলভাবে নিশ্চিত করা হয়েছে')
+                    ->success()
+                    ->send();
+            }),
             Action::make('Print Receipt')
                 ->label('রশিদ প্রিন্ট করুন')
                 ->url(fn () => route('applicant.receipt', ['app_id' => $this->record->id]))

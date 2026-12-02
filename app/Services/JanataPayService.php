@@ -593,7 +593,7 @@ class JanataPayService
                 if ($a->payment_type === 'license_fee') {
                     $applicant = \App\Models\Applicant::lockForUpdate()->find($a->applicant_id);
 
-                    if ($applicant && $applicant->status === 'confirmed') {
+                    if ($applicant && $applicant->status === 'selected') {
                         $applicant->status = 'approved';
                         $applicant->save();          // Eloquent save, so booted() -> updated fires
                     } elseif ($applicant && $applicant->status !== 'approved') {

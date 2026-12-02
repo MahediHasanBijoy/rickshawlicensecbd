@@ -31,9 +31,16 @@ class ApplicantsTable
                 // TextColumn::make('category.category_name')
                 //     ->label(__('forms.category_name'))
                     // ->searchable(),
-                
+                ImageColumn::make('applicant_image')
+                    ->label('ছবি')
+                    ->disk('public')
+                    ->circular()
+                    ->imageSize(45),
                 TextColumn::make('application_number')
                     ->label('আবেদন নং')
+                    ->copyable()
+                    ->weight('bold')
+                    ->color('primary')
                     ->formatStateUsing(fn($state)=> Helper::en2bn($state))
                     ->searchable(),
                 TextColumn::make('license_number')
@@ -62,6 +69,7 @@ class ApplicantsTable
                 //     ->searchable(),
                 TextColumn::make('phone')
                     ->label(__('forms.phone'))
+                    ->copyable()
                     ->formatStateUsing(fn($state)=> Helper::en2bn($state))
                     ->searchable(),
                 TextColumn::make('bank_name')
@@ -73,14 +81,14 @@ class ApplicantsTable
                     ->formatStateUsing(fn($state)=> Helper::en2bn($state))
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->searchable(),
-                TextColumn::make('amount')
-                    ->label(__('forms.amount'))
-                    ->formatStateUsing(fn($state)=> Helper::en2bn($state))
-                    ->searchable(),
-                TextColumn::make('order_date')
-                    ->label(__('forms.order_date'))
-                    ->date()
-                    ->sortable(),
+                // TextColumn::make('amount')
+                //     ->label(__('forms.amount'))
+                //     ->formatStateUsing(fn($state)=> Helper::en2bn($state))
+                //     ->searchable(),
+                // TextColumn::make('order_date')
+                //     ->label(__('forms.order_date'))
+                //     ->date()
+                //     ->sortable(),
                 TextColumn::make('applicaton_date')
                     ->label(__('forms.applicaton_date'))
                     ->date()
