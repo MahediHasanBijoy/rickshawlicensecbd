@@ -250,6 +250,18 @@
 
                     {{-- 4. Application fee (payment starts after the form is stored: JanataPayService::startPayment)
                     --}}
+                    <div class="declare-box" id="declareBox">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="declare" name="declare" value="1" required>
+                            <label class="form-check-label" for="declare">
+                                আমি ঘোষণা করছি যে উপরোক্ত তথ্যসমূহ সত্য ও নির্ভুল।<span class="req">*</span>
+                            </label>
+                        </div>
+                        <div class="declare-error d-none" id="declareError">
+                            <svg class="ic me-1"><use href="#i-alert" /></svg>
+                            পেমেন্ট করার আগে অনুগ্রহ করে এই ঘোষণাটিতে টিক দিন।
+                        </div>
+                    </div>
                     <section class="app-card mb-4">
                         <div class="card-head">
                             <div class="icon-chip gold"><svg class="ic">
@@ -280,11 +292,11 @@
                             </div>
                             {{-- No "name" on purpose: this checkbox is only checked in the browser, it is not sent to
                             the controller --}}
-                            <div class="form-check mt-3">
+                            <!-- <div class="form-check mt-3">
                                 <input class="form-check-input" type="checkbox" id="declare" required>
                                 <label class="form-check-label" for="declare">আমি ঘোষণা করছি যে উপরোক্ত তথ্যসমূহ সত্য ও
                                     নির্ভুল।</label>
-                            </div>
+                            </div> -->
                         </div>
                     </section>
 
@@ -362,6 +374,29 @@
                 submitBtn.querySelector('span').textContent = 'Submit & Pay via Payment Gateway';
             }
             });
+})();
+(function () {
+    var declare = document.getElementById('declare');
+    var box     = document.getElementById('declareBox');
+    var errBox  = document.getElementById('declareError');
+    var form    = declare.form;
+
+    declare.addEventListener('change', function () {
+        box.classList.toggle('is-checked', declare.checked);
+        if (declare.checked) { box.classList.remove('is-invalid'); errBox.classList.add('d-none'); }
+    });
+
+    // Capture phase: runs before any other submit handler, so nothing is sent when unchecked
+    form.addEventListener('submit', function (e) {
+        if (declare.checked) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        box.classList.remove('is-invalid'); void box.offsetWidth;   // restart the shake
+        box.classList.add('is-invalid');
+        errBox.classList.remove('d-none');
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        declare.focus();
+    }, true);
 })();
 </script>
 @endpush
