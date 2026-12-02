@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Console\Application;
 use Throwable;
@@ -134,6 +135,18 @@ class Applicant extends Model
     public function paymentInfos(): HasMany
     {
         return $this->hasMany(PaymentInfo::class);
+    }
+
+    public function paymentItems(): HasManyThrough
+    {
+        return $this->hasManyThrough(
+            PaymentItem::class,
+            PaymentInfo::class,
+            'applicant_id',
+            'payment_info_id',
+            'id',
+            'id'
+        );
     }
 
     // Has this applicant a successful payment containing this fee type?

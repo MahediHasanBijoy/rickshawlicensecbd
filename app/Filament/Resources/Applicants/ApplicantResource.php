@@ -6,6 +6,8 @@ use App\Filament\Resources\Applicants\Pages\CreateApplicant;
 use App\Filament\Resources\Applicants\Pages\EditApplicant;
 use App\Filament\Resources\Applicants\Pages\ListApplicants;
 use App\Filament\Resources\Applicants\Pages\ViewApplicant;
+use App\Filament\Resources\Applicants\RelationManagers\PaymentInfosRelationManager;
+use App\Filament\Resources\Applicants\RelationManagers\PaymentItemsRelationManager;
 use App\Filament\Resources\Applicants\Schemas\ApplicantForm;
 use App\Filament\Resources\Applicants\Schemas\ApplicantInfolist;
 use App\Filament\Resources\Applicants\Tables\ApplicantsTable;
@@ -50,7 +52,8 @@ class ApplicantResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+             PaymentItemsRelationManager::class,
+             PaymentInfosRelationManager::class,
         ];
     }
 

@@ -24,7 +24,7 @@ class ApplicantController extends Controller
 {
     public function home()   
     { 
-        return view('applicant.home',   ['app_setting' => ApplicationSetting::first()]); 
+        return view('applicant.home',   ['app_setting' => ApplicationSetting::latest()->first()]); 
     }
     
     public function create()

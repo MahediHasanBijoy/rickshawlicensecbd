@@ -32,24 +32,46 @@
                     </div>
                 </div>
             </section>
-
+            @php
+                $applicationEnabled = $app_setting->app_expire_date
+                    && now()->startOfDay()->lessThanOrEqualTo(
+                        \Carbon\Carbon::parse($app_setting->app_expire_date)->startOfDay()
+                    );
+            @endphp
             <!-- The two main buttons -->
             <div class="container cta-wrap">
                 <div class="row g-3">
                     <div class="col-md-6">
+                    @if ($applicationEnabled)
                         <a href="{{ route('applicant.create') }}" class="cta cta-apply">
-                            <span class="cta-icon"><svg class="ic ic-lg">
-                                    <use href="#i-file" />
-                                </svg></span>
-                            <span>
-                                <span class="cta-title">নতুন আবেদন করুন</span>
-                                <span class="cta-sub">ফরম পূরণ করুন ও {{ \App\Helpers\Helper::en2bn($app_setting->application_fee) ?? 0 }}/- টাকা আবেদন ফি দিন</span>
-                            </span>
-                            <svg class="ic cta-arrow">
-                                <use href="#i-arrow" />
+                    @else
+                        <a href="javascript:void(0)"
+                            class="cta cta-apply disabled"
+                            style="opacity: 0.5; cursor: not-allowed; pointer-events: none;">
+                    @endif
+
+                        <span class="cta-icon">
+                            <svg class="ic ic-lg">
+                                <use href="#i-file" />
                             </svg>
-                        </a>
-                    </div>
+                        </span>
+
+                        <span>
+                            <span class="cta-title">নতুন আবেদন করুন</span>
+                            <span class="cta-sub">
+                                @if ($applicationEnabled)
+                                    ফরম পূরণ করুন ও {{ \App\Helpers\Helper::en2bn($app_setting->application_fee ?? 0) }}/- টাকা আবেদন ফি দিন
+                                @else
+                                    আবেদনের সময়সীমা এখনো শুরু হয়নি অথবা শেষ হয়েছে
+                                @endif
+                            </span>
+                        </span>
+
+                        <svg class="ic cta-arrow">
+                            <use href="#i-arrow" />
+                        </svg>
+                    </a>
+                </div>
                     <div class="col-md-6">
                         <a href="{{ route('applicant.status') }}" class="cta cta-status">
                             <span class="cta-icon"><svg class="ic ic-lg">

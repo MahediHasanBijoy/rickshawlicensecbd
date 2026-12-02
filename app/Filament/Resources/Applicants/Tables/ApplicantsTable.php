@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Applicants\Tables;
 
 use App\Helpers\Helper;
+use App\Models\Applicant;
+use App\Models\ApplicationSetting;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -12,7 +14,10 @@ use Filament\Notifications\Notification;
 use Filament\Support\View\Components\BadgeComponent;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Enums\FiltersLayout;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class ApplicantsTable
 {
@@ -130,8 +135,42 @@ class ApplicantsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                //
+
+                SelectFilter::make('applicant_year')
+                    ->label('আবেদনের বছর')
+                    ->options(fn () => Applicant::query()
+                        ->whereNotNull('applicant_year')
+                        ->distinct()
+                        ->orderByDesc('applicant_year')
+                        ->pluck('applicant_year', 'applicant_year')
+                        ->mapWithKeys(fn ($year) => [
+                            $year => \App\Helpers\Helper::en2bn((string) $year),
+                        ])
+                        ->toArray()
+                    )
+                    ->default(
+                        fn () => (int) (
+                            ApplicationSetting::query()
+                                ->latest('id')
+                                ->value('license_year') - 1
+                        )
+                    )
+                    ->query(function (Builder $query, array $data): Builder {
+
+                        if (filled($data['value'] ?? null)) {
+                            $query->where(
+                                'applicant_year',
+                                $data['value']
+                            );
+                        }
+
+                        return $query;
+                    }),
+
             ])
+            ->defaultSort('id', 'desc')
+            ->filtersLayout(FiltersLayout::AboveContent)
+            ->deferFilters(false)
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make()
