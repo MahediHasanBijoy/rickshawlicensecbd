@@ -1032,6 +1032,14 @@
                 display: none !important;
             }
         }
+        .declare-box{border:2px solid #e0a100;background:#fff8e1;border-radius:12px;padding:16px 18px;margin-bottom:16px;transition:.2s}
+        .declare-box .form-check{display:flex;align-items:center;gap:12px;margin:0;padding:0}
+        .declare-box .form-check-input{width:1.7rem;height:1.7rem;margin:0;flex-shrink:0;border:2px solid #8a5a00;cursor:pointer}
+        .declare-box .form-check-label{font-size:1.05rem;font-weight:600;cursor:pointer}
+        .declare-box.is-checked{border-color:#198754;background:#eaf7ee}
+        .declare-box.is-invalid{border-color:#dc3545;background:#fdecea;animation:declShake .4s}
+        .declare-error{color:#dc3545;font-weight:600;margin-top:10px}
+        @keyframes declShake{25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}}
     </style>
 </head>
 

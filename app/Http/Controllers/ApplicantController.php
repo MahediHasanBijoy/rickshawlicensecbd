@@ -39,7 +39,9 @@ class ApplicantController extends Controller
         $areas = Area::select('id', 'area_name')->get();
         $categories = Category::where('category_slug','N/A')->select('id', 'category_name')->get();
         $app_setting = ApplicationSetting::latest()->first();
-        return view('applicant.status', ['areas' => $areas, 'categories' => $categories /* + $editCategories */]); 
+        $defaultYear = (int) $app_setting->license_year - 1;
+        $years = $defaultYear >= 2025 ? range($defaultYear, 2025) : [$defaultYear];
+        return view('applicant.status', ['areas' => $areas, 'categories' => $categories , 'years' => $years, 'defaultYear' => $defaultYear]); 
     }
     public function store(Request $request)
     {
@@ -202,34 +204,77 @@ class ApplicantController extends Controller
                 ->with('error', 'পেমেন্ট শুরু করা যায়নি, তাই আপনার আবেদনটি সংরক্ষণ করা হয়নি। অনুগ্রহ করে আবার আবেদন করুন।');
         }
     }
-    public function search(Request $request)
-    {
-        // Accept English or Bangla digits, ignore spaces/dashes
-        $term = preg_replace('/\D+/', '', Helper::bn2en((string) $request->search));
+    // public function search(Request $request)
+    // {
+    //     // Accept English or Bangla digits, ignore spaces/dashes
+    //     $term = preg_replace('/\D+/', '', Helper::bn2en((string) $request->search));
 
+    //     if ($term === '') {
+    //         return response()->json(['error' => 'NID অথবা মোবাইল নম্বর দিতে হবে']);
+    //     }
+
+    //     // phone may be stored as 01712345678 or 1712345678 (rule: digits_between:10,11)
+    //     $phones = [$term];
+    //     if (strlen($term) === 10) $phones[] = '0' . $term;
+    //     if (strlen($term) === 11 && str_starts_with($term, '0')) $phones[] = substr($term, 1);
+
+    //     $settings = ApplicationSetting::latest()->first();
+
+    //     $applicant = Applicant::with([
+    //                     'paymentInfos',
+    //                     'paymentInfos.items',
+    //                     'area',
+    //                     'category',
+    //                 ])
+    //                 ->where('applicant_year', date('Y'))
+    //                 ->where(function ($q) use ($term, $phones) {
+    //                     $q->where('nid_no', $term)->orWhereIn('phone', $phones);
+    //                 })
+    //                 ->latest()
+    //                 ->first();
+    //     if (!$applicant) {
+    //         return response()->json(['error' => 'কোনো তথ্য পাওয়া যায়নি']);
+    //     }
+    //     // --- Payment status flags ---
+    //     $applicationFeePaid = $applicant->hasPaid('application_fee');
+    //     $yearlyFeePaid      = $applicant->hasPaid('yearly_fee');
+    //     $paymentInfos       = $applicant->paymentInfos->sortByDesc('id');
+
+    //     $html = view('applicant.search', compact('applicant',
+    //     'settings',
+    //     'paymentInfos',
+    //     'applicationFeePaid',
+    //     'yearlyFeePaid',))->render();
+    //     return response()->json(['html' => $html]);
+    // }
+    public function search(Request $request)
+{
+        $term = preg_replace('/\D+/', '', Helper::bn2en((string) $request->search));
         if ($term === '') {
             return response()->json(['error' => 'NID অথবা মোবাইল নম্বর দিতে হবে']);
         }
 
-        // phone may be stored as 01712345678 or 1712345678 (rule: digits_between:10,11)
+        $settings = ApplicationSetting::latest()->first();
+
+        // Allowed years: 2025 .. license_year - 1 (default = the latest)
+        $maxYear = (int) $settings->license_year - 1;
+        $year    = (int) Helper::bn2en((string) $request->input('year', $maxYear));
+        if ($year < 2025 || $year > $maxYear) {
+            return response()->json(['error' => 'সঠিক বছর নির্বাচন করুন']);
+        }
+
         $phones = [$term];
         if (strlen($term) === 10) $phones[] = '0' . $term;
         if (strlen($term) === 11 && str_starts_with($term, '0')) $phones[] = substr($term, 1);
 
-        $settings = ApplicationSetting::latest()->first();
+        $applicant = Applicant::with(['paymentInfos', 'paymentInfos.items', 'area', 'category'])
+            ->where('applicant_year', $year)                       // was date('Y')
+            ->where(function ($q) use ($term, $phones) {
+                $q->where('nid_no', $term)->orWhereIn('phone', $phones);
+            })
+            ->latest()
+            ->first();
 
-        $applicant = Applicant::with([
-                        'paymentInfos',
-                        'paymentInfos.items',
-                        'area',
-                        'category',
-                    ])
-                    ->where('applicant_year', date('Y'))
-                    ->where(function ($q) use ($term, $phones) {
-                        $q->where('nid_no', $term)->orWhereIn('phone', $phones);
-                    })
-                    ->latest()
-                    ->first();
         if (!$applicant) {
             return response()->json(['error' => 'কোনো তথ্য পাওয়া যায়নি']);
         }

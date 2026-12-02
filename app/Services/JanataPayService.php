@@ -589,8 +589,21 @@ class JanataPayService
                     ]);
                 }
 
-                // Any other business effect of this payment goes here, e.g.:
-                // if ($a->payment_type === 'yearly_fee') { update applicant licence status / expiry }
+                // Any other business effect of this payment goes here
+                if ($a->payment_type === 'license_fee') {
+                    $applicant = \App\Models\Applicant::lockForUpdate()->find($a->applicant_id);
+
+                    if ($applicant && $applicant->status === 'confirmed') {
+                        $applicant->status = 'approved';
+                        $applicant->save();          // Eloquent save, so booted() -> updated fires
+                    } elseif ($applicant && $applicant->status !== 'approved') {
+                        // Paid, but the status is something unexpected (e.g. rejected after payment started).
+                        // Do not overwrite it. Keep the invoice and flag it for a person.
+                        Log::warning('License fee paid but applicant status not approved', [
+                            'applicant_id' => $applicant->id, 'status' => $applicant->status, 'attempt_id' => $a->id,
+                        ]);
+                    }
+                }
 
                 DB::table('gateway_payment_attempts')->where('id', $attemptId)->update([
                     'payment_info_id'       => $paymentInfoId,

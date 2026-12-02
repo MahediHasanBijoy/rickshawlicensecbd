@@ -10,10 +10,10 @@
             <h3>আবেদনকারীর তথ্য</h3><span class="en-sub">Applicant Summary</span>
         </div>
         <div class="ms-auto d-flex align-items-center gap-2 flex-wrap justify-content-end">
-            <a href="{{ route('applicant.print', ['id' => $applicant->id]) }}" class="btn btn-gold btn-sm"
+            <!-- <a href="{{ route('applicant.print', ['id' => $applicant->id]) }}" class="btn btn-gold btn-sm"
                 target="_blank">
                 প্রিন্ট করুন
-            </a>
+            </a> -->
             @if(($applicant->status == 'pending' || $applicant->status == 'rejected') && \Carbon\Carbon::parse($settings->app_expire_date)->greaterThanOrEqualTo(today()))
                         <!-- Show this button only if the application is still editable (see canEdit in the script) -->
                         <button type="button" class="btn btn-outline-green btn-sm" id="editAppBtn"
@@ -100,8 +100,8 @@
         </div>
     </div>
 </section>
-@if ($applicant->status === 'approved' && !$yearlyFeePaid)
-    <!-- Yearly fee box: enabled when Approved -->
+@if ($applicant->status === 'confirmed' && !$yearlyFeePaid)
+    <!-- Yearly fee box: enabled when confirmed -->
     <section class="app-card mb-4" id="yearlyFeeBox">
         <div class="card-head">
             <div class="icon-chip gold"><svg class="ic">

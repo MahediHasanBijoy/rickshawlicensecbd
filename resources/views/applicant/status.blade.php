@@ -25,7 +25,7 @@
                     <form id="searchForm" class="row g-3 align-items-end" action="{{ route('applicant.search') }}"
                         method="POST" novalidate>
                         @csrf
-                        <div class="col-12 col-md-9">
+                        <div class="col-12 col-md-6">
                             <label for="sSearch" class="form-label">এনআইডি অথবা মোবাইল নম্বর</label>
                             <div class="input-group has-validation">
                                 <span class="input-group-text"><svg class="ic">
@@ -37,7 +37,17 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="col-12 col-md-3 d-flex gap-2">
+
+                        <div class="col-6 col-md-3">
+                            <label for="sYear" class="form-label">বছর</label>
+                            <select id="sYear" name="year" class="form-select">
+                                @foreach ($years as $y)
+                                    <option value="{{ $y }}" @selected($y == $defaultYear)>{{ bn_number($y) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="col-6 col-md-3 d-flex gap-2">
                             <button type="submit" class="btn btn-green flex-grow-1" id="searchBtn">
                                 <svg class="ic" id="searchIcon">
                                     <use href="#i-search" />
