@@ -132,11 +132,12 @@ class JanataPayService
     
     private function getCredentials(): array
     {
-        $cached = Cache::get('janatapay_credentials');
+        // DELETE these lines
+        // $cached = Cache::get('janatapay_credentials');
 
-        if ($cached) {
-            return Crypt::decrypt($cached);
-        }
+        // if ($cached) {
+        //     return Crypt::decrypt($cached);
+        // }
 
         // Generate a random 256-bit AES key and encode it as Base64.
         $aesKey = base64_encode(random_bytes(32));
@@ -156,22 +157,6 @@ class JanataPayService
 
         // RSA encrypt the Base64 AES key.
         $encryptedAesKey = $this->rsaEncrypt($aesKey);
-
-        // $response = Http::timeout(config('janatapay.timeout'))
-        //     ->acceptJson()
-        //     ->asJson()
-        //     ->post(
-        //         rtrim(config('janatapay.base_url'), '/') . '/jbagg/api/auth',
-        //         [
-        //             'merchant' => base64_encode(
-        //                 config('janatapay.merchant_uid')
-        //             ),
-        //             'key'  => $encryptedAesKey,
-        //             'data' => $encryptedData,
-        //         ]
-        //     )
-        //     ->throw()
-        //     ->json();
 
         $res = Http::timeout(config('janatapay.timeout'))
             ->acceptJson()->asJson()
@@ -211,18 +196,18 @@ class JanataPayService
             );
         }
 
-        $expiresIn = max(120, (int) ($decrypted['expiresIn'] ?? 3600));
+        // $expiresIn = max(120, (int) ($decrypted['expiresIn'] ?? 3600));
 
         $credentials = [
             'aes_key' => $aesKey,
             'access_token' => $accessToken,
         ];
 
-        Cache::put(
-            'janatapay_credentials',
-            Crypt::encrypt($credentials),
-            now()->addSeconds(max(60, $expiresIn - 60))
-        );
+        // Cache::put(
+        //     'janatapay_credentials',
+        //     Crypt::encrypt($credentials),
+        //     now()->addSeconds(max(60, $expiresIn - 60))
+        // );
 
         return $credentials;
     }
@@ -425,37 +410,43 @@ class JanataPayService
             ];
         }
 
-        if (!$attempt->transaction_token || !$attempt->aes_key_encrypted) {
+        // if (!$attempt->transaction_token || !$attempt->aes_key_encrypted) {
+        //     throw new RuntimeException('Payment attempt is missing verification data.');
+        // }
+
+        // $aesKey = Crypt::decryptString(
+        //     $attempt->aes_key_encrypted
+        // );
+
+        // $keyBytes = base64_decode($aesKey, true);
+
+        // if ($keyBytes === false || strlen($keyBytes) !== 32) {
+        //     throw new RuntimeException('Stored AES key is invalid.');
+        // }
+
+        // $accessToken = Crypt::decryptString(
+        //     $attempt->access_token_encrypted
+        // );
+
+
+        // $payload = [
+        //     'merchantUid' => config('janatapay.merchant_uid'),
+        //     'referenceId' => $attempt->reference_id,
+        //     'transactionToken' => $attempt->transaction_token,
+        //     'accessToken' => $accessToken,
+        // ];
+
+        // $response = $this->postEncrypted(
+        //     '/jbagg/api/transaction/verify',
+        //     $payload,
+        //     $aesKey
+        // );
+
+        if (!$attempt->transaction_token) {
             throw new RuntimeException('Payment attempt is missing verification data.');
         }
 
-        $aesKey = Crypt::decryptString(
-            $attempt->aes_key_encrypted
-        );
-
-        $keyBytes = base64_decode($aesKey, true);
-
-        if ($keyBytes === false || strlen($keyBytes) !== 32) {
-            throw new RuntimeException('Stored AES key is invalid.');
-        }
-
-        $accessToken = Crypt::decryptString(
-            $attempt->access_token_encrypted
-        );
-
-
-        $payload = [
-            'merchantUid' => config('janatapay.merchant_uid'),
-            'referenceId' => $attempt->reference_id,
-            'transactionToken' => $attempt->transaction_token,
-            'accessToken' => $accessToken,
-        ];
-
-        $response = $this->postEncrypted(
-            '/jbagg/api/transaction/verify',
-            $payload,
-            $aesKey
-        );
+        $response = $this->callVerify($attempt);
         
         $data = $response['data'] ?? [];
 
@@ -532,6 +523,28 @@ class JanataPayService
 
         return $this->result($attempt->id);
     }
+    private function callVerify(object $attempt): array
+    {
+        for ($try = 1; $try <= 2; $try++) {
+            $cred = $this->getCredentials();      // always a fresh login now
+
+            try {
+                return $this->postEncrypted('/jbagg/api/transaction/verify', [
+                    'merchantUid'      => config('janatapay.merchant_uid'),
+                    'referenceId'      => $attempt->reference_id,
+                    'transactionToken' => $attempt->transaction_token,
+                    'accessToken'      => $cred['access_token'],
+                ], $cred['aes_key']);
+            } catch (RuntimeException $e) {
+                // Retry once only for a token problem; anything else is a real error
+                $tokenProblem = stripos($e->getMessage(), 'expired') !== false
+                            || str_contains($e->getMessage(), 'HTTP 401');
+                if ($try === 2 || !$tokenProblem) {
+                    throw $e;
+                }
+            }
+        }
+    }
     public function reconcile(int $attemptId): void
     {
         $a = DB::table('gateway_payment_attempts')->where('id', $attemptId)->first();
@@ -588,6 +601,7 @@ class JanataPayService
                         'updated_at'      => $now,
                     ]);
                 }
+
 
                 // Any other business effect of this payment goes here
                 if ($a->payment_type === 'license_fee') {

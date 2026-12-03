@@ -24,7 +24,7 @@ class ApplicantController extends Controller
 {
     public function home()   
     { 
-        return view('applicant.home',   ['app_setting' => ApplicationSetting::latest()->first()]); 
+        return view('applicant.home'); 
     }
     
     public function create()
@@ -460,8 +460,8 @@ class ApplicantController extends Controller
             if ($request->hasFile($field)) {
 
                 // delete old file if exists
-                if ($applicant->$field && \Storage::disk('public')->exists($applicant->$field)) {
-                    \Storage::disk('public')->delete($applicant->$field);
+                if ($applicant->$field && Storage::disk('public')->exists($applicant->$field)) {
+                    Storage::disk('public')->delete($applicant->$field);
                 }
 
                 // $validated[$field] = $request->file($field)->store($folder, 'public');

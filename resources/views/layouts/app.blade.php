@@ -1192,6 +1192,12 @@
                         <p class="brand-sub">ক্যান্টনমেন্ট এক্সিকিউটিভ অফিসারের কার্যালয়</p>
                     </div>
                 </div>
+                <!-- @php
+                $applicationEnabled = $app_setting->app_expire_date
+                    && now()->startOfDay()->lessThanOrEqualTo(
+                        \Carbon\Carbon::parse($app_setting->app_expire_date)->startOfDay()
+                    );
+                @endphp -->
                 <nav>
                     <ul class="nav topnav flex-nowrap" id="mainTabs">
                         <li class="nav-item">
@@ -1199,8 +1205,21 @@
                                 <svg class="ic"><use href="#i-home" /></svg>হোম</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('applicant.create') ? 'active' : '' }}" href="{{ route('applicant.create') }}">
-                                <svg class="ic"><use href="#i-file" /></svg>আবেদন ফরম</a>
+                             @if ($applicationEnabled)
+                                <a class="nav-link {{ request()->routeIs('applicant.create') ? 'active' : '' }}"
+                                    href="{{ route('applicant.create') }}">
+                                    <svg class="ic"><use href="#i-file" /></svg>
+                                    আবেদন ফরম
+                                </a>
+                            @else
+                                <span class="nav-link text-muted"
+                                    style="opacity:.55; cursor:not-allowed;"
+                                    aria-disabled="true"
+                                    title="আবেদনের সময়সীমা শেষ হয়েছে">
+                                    <svg class="ic"><use href="#i-lock" /></svg>
+                                    আবেদন ফরম বন্ধ
+                                </span>
+                            @endif
                         </li>
                         <li class="nav-item">
                             <a class="nav-link {{ request()->routeIs('applicant.status') ? 'active' : '' }}" href="{{ route('applicant.status') }}">

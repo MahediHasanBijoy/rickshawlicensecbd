@@ -123,7 +123,7 @@
                     $taxPercent = $settings->tax_percent ?? 0;
 
                     $subtotal = $yearlyFee + $securityFee;
-                    $vatAmount = ($subtotal * $taxPercent) / 100;
+                    $vatAmount = ($yearlyFee * $taxPercent) / 100;
                     $totalAmount = $subtotal + $vatAmount;
                 @endphp
                 <div class="col-12 col-lg-7">

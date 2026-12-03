@@ -9,7 +9,7 @@ class ApplicationSetting extends Model
     // 
     public function licenseFeeBreakdown(): array
     {
-        $tax = round(($this->yearly_fee + $this->security_fee) * $this->tax_percent / 100, 2);
+        $tax = round(($this->yearly_fee ) * $this->tax_percent / 100, 2);
         return [
             'items' => [
                 ['fee_type' => 'yearly_fee',   'amount' => (float) $this->yearly_fee],
