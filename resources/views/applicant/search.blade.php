@@ -100,6 +100,115 @@
         </div>
     </div>
 </section>
+{{-- Notice from the office (applicants.note) --}}
+@if (filled($applicant->note))
+    <style>
+        .notice-box {
+            background: #FFF7ED;
+            border: 2px solid #EA580C;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 10px 28px rgba(234, 88, 12, .25);
+            animation: noticeGlow 2s ease-out 3;
+        }
+        @keyframes noticeGlow {
+            0%   { box-shadow: 0 0 0 0 rgba(234, 88, 12, .55), 0 10px 28px rgba(234, 88, 12, .25); }
+            70%  { box-shadow: 0 0 0 16px rgba(234, 88, 12, 0), 0 10px 28px rgba(234, 88, 12, .25); }
+            100% { box-shadow: 0 0 0 0 rgba(234, 88, 12, 0), 0 10px 28px rgba(234, 88, 12, .25); }
+        }
+
+        .notice-head {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 22px;
+            background: linear-gradient(90deg, #C2410C, #EA580C);
+            color: #fff;
+        }
+        .notice-icon {
+            position: relative;
+            flex-shrink: 0;
+            width: 46px;
+            height: 46px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .22);
+            color: #fff;
+        }
+        .notice-icon .ic { width: 25px; height: 25px; }
+        .notice-icon::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, .8);
+            animation: noticeRing 1.8s ease-out infinite;
+        }
+        @keyframes noticeRing {
+            0%   { transform: scale(1);   opacity: .9; }
+            100% { transform: scale(1.7); opacity: 0; }
+        }
+
+        .notice-head h3 {
+            margin: 0;
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.3;
+        }
+        .notice-sub {
+            display: block;
+            font-size: .75rem;
+            font-weight: 600;
+            letter-spacing: .18em;
+            color: rgba(255, 255, 255, .85);
+        }
+        .notice-pill {
+            margin-left: auto;
+            background: #fff;
+            color: #C2410C;
+            font-size: .85rem;
+            font-weight: 800;
+            padding: 6px 14px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .notice-body {
+            padding: 22px 26px 24px;
+            font-size: 1.15rem;
+            font-weight: 600;
+            line-height: 1.95;
+            color: #7C2D12;
+            overflow-wrap: anywhere;
+        }
+
+        @media (max-width: 575px) {
+            .notice-head { padding: 12px 16px; gap: 12px; }
+            .notice-head h3 { font-size: 1.1rem; }
+            .notice-pill { display: none; }
+            .notice-body { padding: 16px 18px 18px; font-size: 1.02rem; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .notice-box, .notice-icon::after { animation: none; }
+        }
+    </style>
+
+    <section class="notice-box mb-4" role="region" aria-label="নোটিশ">
+        <div class="notice-head">
+            <div class="notice-icon">
+                <svg class="ic"><use href="#i-alert" /></svg>
+            </div>
+            <div>
+                <h3>গুরুত্বপূর্ণ নোটিশ</h3>
+                <span class="notice-sub">NOTICE</span>
+            </div>
+            <span class="notice-pill">অনুগ্রহ করে পড়ুন</span>
+        </div>
+        <div class="notice-body">{!! nl2br(e($applicant->note)) !!}</div>
+    </section>
+@endif
 @if (!$applicationFeePaid && $applicant->status === 'pending' && \Carbon\Carbon::parse($settings->app_expire_date)->greaterThanOrEqualTo(today()))
     <section class="app-card mb-4" id="applicationFeeBox">
         <div class="card-head">
