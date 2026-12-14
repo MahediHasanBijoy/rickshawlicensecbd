@@ -101,7 +101,7 @@
     </div>
 </section>
 {{-- Notice from the office (applicants.note) --}}
-@if (filled($applicant->note))
+@if (filled($applicant->note) && $applicant->status =='pending')
     <style>
         .notice-box {
             background: #FFF7ED;

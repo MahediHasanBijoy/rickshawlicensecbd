@@ -66,6 +66,7 @@
         'জাতীয় পরিচয়পত্র নম্বর' => $record->nid_no,
         'বর্তমান ঠিকানা' => $record->present_address,
         'স্থায়ী ঠিকানা' => $record->permanent_address,
+        'নোট' => $record->note,
     ];
 
     $documents = [

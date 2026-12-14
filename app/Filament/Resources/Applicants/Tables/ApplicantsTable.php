@@ -123,7 +123,7 @@ class ApplicantsTable
                 //     ->label(__('forms.nid_image')),
                 // ImageColumn::make('py_order_image')
                 //     ->label(__('forms.py_order_image')),
-                TextColumn::make('confirmed_by')
+                TextColumn::make('confirmed_by.name')
                     ->label(__('forms.confirmed_by'))
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->numeric()

@@ -5,8 +5,10 @@ namespace App\Filament\Resources\Applicants\Pages;
 use App\Filament\Resources\Applicants\ApplicantResource;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Illuminate\Support\Facades\Auth;
 
 class ViewApplicant extends ViewRecord
 {
@@ -66,6 +68,7 @@ class ViewApplicant extends ViewRecord
 
                     $this->record->update([
                         'status' => 'confirmed',
+                        'confirmed_by' => Auth::id(),
                     ]);
 
                     $this->record->refresh();
@@ -75,6 +78,51 @@ class ViewApplicant extends ViewRecord
                         ->success()
                         ->send();
                 }),
+                Action::make('returnApplication')
+                ->label('আবেদন ফেরত দিন')
+                ->icon('heroicon-o-arrow-uturn-left')
+                ->color('warning')
+                ->visible(fn () => in_array($this->record->status, ['pending']))
+                ->modalHeading('আবেদন ফেরত প্রদান')
+                ->modalDescription('আবেদনের তথ্যে কোনো অসংগতি থাকলে ফেরত দেওয়ার কারণ লিখুন।')
+                ->modalSubmitActionLabel('আবেদন ফেরত দিন')
+                ->modalCancelActionLabel('বাতিল')
+                ->schema([
+                    Textarea::make('note')
+                        ->label('ফেরত দেওয়ার কারণ')
+                        ->placeholder('যেমন: জাতীয় পরিচয়পত্রের তথ্যের সাথে আবেদনের তথ্যের মিল নেই।')
+                        ->required()
+                        ->minLength(5)
+                        ->maxLength(2000)
+                        ->rows(4),
+                ])
+                ->requiresConfirmation()
+                ->action(function (array $data) {
+
+                    if (! in_array($this->record->status, ['pending', 'confirmed'])) {
+                        Notification::make()
+                            ->title('আবেদন ফেরত দেওয়া সম্ভব নয়')
+                            ->danger()
+                            ->send();
+
+                        return;
+                    }
+
+                    $this->record->update([
+                        // 'status' => 'returned',
+                        'note' => $data['note'],
+                    ]);
+
+                    $this->record->refresh();
+
+                    Notification::make()
+                        ->title('আবেদন ফেরত দেওয়া হয়েছে')
+                        ->body('আবেদন ফেরত দেওয়ার কারণ সংরক্ষণ করা হয়েছে।')
+                        ->success()
+                        ->send();
+                }),
+
+            
             Action::make('Print Receipt')
                 ->label('রশিদ প্রিন্ট করুন')
                 ->url(fn () => route('applicant.receipt', ['app_id' => $this->record->id]))
