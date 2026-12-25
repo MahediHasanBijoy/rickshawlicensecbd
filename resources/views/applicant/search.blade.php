@@ -379,7 +379,7 @@
         </div>
     </section>
 @endif
-@if ($applicant->status === 'selected' && !$yearlyFeePaid && \Carbon\Carbon::parse($settings->app_expire_date)->greaterThanOrEqualTo(today()))
+@if ($applicant->status === 'selected' && !$yearlyFeePaid && \Carbon\Carbon::parse('2026-12-27')->greaterThanOrEqualTo(today()))
     <!-- Yearly fee box: enabled when confirmed -->
     <section class="app-card mb-4" id="yearlyFeeBox">
         <div class="card-head">

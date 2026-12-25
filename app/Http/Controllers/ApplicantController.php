@@ -32,10 +32,26 @@ class ApplicantController extends Controller
     
     public function create()
     {
+        if ($redirect = $this->checkApplicationExpiry()) {
+            return $redirect;
+        }
         $areas = Area::select('id', 'area_name')->get();
         $categories = Category::where('category_slug','N/A')->select('id', 'category_name')->get();
         $app_setting = ApplicationSetting::latest()->first();
         return view('applicant.apply', compact('areas', 'categories','app_setting'));
+    }
+    private function checkApplicationExpiry()
+    {
+        $expiryDate = ApplicationSetting::latest()->value('app_expire_date');
+
+        if (
+            $expiryDate &&
+            now()->greaterThan(\Carbon\Carbon::parse($expiryDate)->endOfDay())
+        ) {
+            return redirect()->route('home');
+        }
+
+        return null;
     }
     public function status() 
     { 
